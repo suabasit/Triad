@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triad · Motif Explorer</title>
+  <meta name="author" content="Ahmad Basit">
+  <meta name="description" content="Find the hidden building blocks of any directed network. Triad census, degree-preserving null models and Z-scores, right in your browser.">
+  <meta property="og:title" content="Triad · Motif Explorer">
+  <meta property="og:description" content="Find the 3-node patterns that appear far more (or less) often than chance in any directed network.">
+  <meta property="og:image" content="https://suabasit.github.io/Triad/assets/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%236C8CFF' stroke-width='3'><line x1='16' y1='6' x2='6' y2='25'/><line x1='16' y1='6' x2='26' y2='25'/><line x1='6' y1='25' x2='26' y2='25'/></g><g fill='%23F2A541'><circle cx='16' cy='6' r='4'/><circle cx='6' cy='25' r='4'/><circle cx='26' cy='25' r='4'/></g></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#6C8CFF" stroke-width="2.5"><line x1="16" y1="6" x2="6" y2="25"/><line x1="16" y1="6" x2="26" y2="25"/><line x1="6" y1="25" x2="26" y2="25"/></g><g fill="#F2A541"><circle cx="16" cy="6" r="4"/><circle cx="6" cy="25" r="4"/><circle cx="26" cy="25" r="4"/></g></svg>
+      <div>
+        <div class="brand-name">Triad <span class="brand-mode explorer">Motif Explorer</span></div>
+        <div class="brand-tag">Find the hidden building blocks of a network</div>
+      </div>
+    </div>
+    <nav class="appswitch" aria-label="Apps">
+      <a href="index.html">Ring Detector</a>
+      <a href="explorer.html" class="on">Motif Explorer</a>
+      <a href="lab.html">Discrete Lab</a>
+    </nav>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="results" role="tab">Results</button>
+      <button class="tab" data-tab="network" role="tab">Network</button>
+      <button class="tab" data-tab="fingerprint" role="tab">Fingerprints</button>
+      <button class="tab" data-tab="about" role="tab">How it works</button>
+    </nav>
+    <a class="gh" id="repoLink" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>Source</span>
+    </a>
+  </header>
+
+  <div class="layout">
+    <!-- ===================== Controls ===================== -->
+    <aside class="panel controls" id="controls">
+      <section>
+        <h3>1 · Data</h3>
+        <label class="field">
+          <span>Dataset</span>
+          <select id="datasetSel">
+            <option value="builtin">Email network · EU research institution</option>
+            <option value="upload">Upload or paste my own network…</option>
+          </select>
+        </label>
+        <div id="uploadBox" class="upload hidden">
+          <label class="drop" for="edgeFile">
+            <strong>Edge list</strong> <span class="muted">.txt / .csv / .tsv, one “source target” per line</span>
+            <input type="file" id="edgeFile" accept=".txt,.csv,.tsv,.edges,.el">
+          </label>
+          <label class="drop" for="labelFile">
+            <strong>Node groups</strong> <span class="muted">(optional) “node group” per line</span>
+            <input type="file" id="labelFile" accept=".txt,.csv,.tsv">
+          </label>
+          <details>
+            <summary>…or paste edges</summary>
+            <textarea id="pasteEdges" rows="6" placeholder="alice bob&#10;bob carol&#10;carol alice&#10;alice carol"></textarea>
+            <button class="btn ghost small" id="usePaste">Use pasted edges</button>
+          </details>
+          <div class="hint">
+            <a href="#" id="sampleLink">Download a sample file</a> to see the format.
+          </div>
+        </div>
+        <div id="dataInfo" class="info"></div>
+      </section>
+
+      <section>
+        <h3>2 · Networks to compare</h3>
+        <label class="field">
+          <span><i class="dot a"></i>Network A</span>
+          <select id="selA"></select>
+        </label>
+        <label class="field">
+          <span><i class="dot b"></i>Network B <em class="muted">(optional)</em></span>
+          <select id="selB"></select>
+        </label>
+      </section>
+
+      <section>
+        <h3>3 · Null model</h3>
+        <label class="field range">
+          <span>Random networks <b id="nRandomVal">50</b></span>
+          <input type="range" id="nRandom" min="10" max="300" step="5" value="50">
+        </label>
+        <label class="field range">
+          <span>Swap attempts <b id="swapsVal">6 × |E|</b></span>
+          <input type="range" id="swaps" min="1" max="20" step="1" value="6">
+        </label>
+        <label class="field range">
+          <span>Significance threshold <b id="thrVal">|Z| &gt; 2</b></span>
+          <input type="range" id="thr" min="1" max="5" step="0.5" value="2">
+        </label>
+        <label class="field inline">
+          <span>Random seed</span>
+          <input type="number" id="seed" value="42" min="0" step="1">
+        </label>
+      </section>
+
+      <button class="btn primary" id="runBtn">Run analysis</button>
+      <div class="progress hidden" id="progress"><div class="bar"></div><span class="ptext"></span></div>
+      <div class="warn hidden" id="warn"></div>
+      <button class="btn ghost small" id="shareBtn" title="Copy a link to this exact analysis">Copy share link</button>
+    </aside>
+
+    <!-- ===================== Main ===================== -->
+    <main>
+      <!-- Results -->
+      <section class="view active" id="view-results">
+        <div class="intro panel" id="intro">
+          <h1>Which 3-node patterns does this network really prefer?</h1>
+          <p>Any directed network, whether emails, follows, transactions or gene regulation, can be broken into groups of three nodes.
+             There are only <b>13 connected patterns</b> those triads can form. Triad counts each pattern in the real network,
+             then compares those counts against random networks that keep every node's in- and out-degree.
+             Patterns that show up far <span class="up">more</span> than chance are <b>motifs</b>; far <span class="down">fewer</span> are <b>anti-motifs</b>.</p>
+        </div>
+
+        <div class="cards" id="summaryCards"></div>
+
+        <div class="panel" id="insightsPanel">
+          <h2>Key findings</h2>
+          <ul id="insights" class="insights"><li class="muted">Run an analysis to see findings.</li></ul>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Z-scores by pattern</h2>
+              <button class="btn ghost small" id="pngBtn">Save PNG</button>
+            </div>
+            <p class="sub">How many standard deviations the real count is above (+) or below (−) the random average.</p>
+            <div class="chart-wrap"><canvas id="zChart"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Significance profile</h2></div>
+            <p class="sub">Z-scores normalised to unit length, so networks of different sizes can be compared directly.</p>
+            <div class="chart-wrap"><canvas id="spChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>The 13 patterns</h2>
+            <span class="sub">Click a card to see real examples in the network view.</span>
+          </div>
+          <div class="gallery" id="gallery"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Full results</h2>
+            <div class="btns">
+              <button class="btn ghost small" id="csvBtn">Export CSV</button>
+              <button class="btn ghost small" id="jsonBtn">Export JSON</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table id="resultTable"></table></div>
+          <p class="sub" id="runMeta"></p>
+        </div>
+      </section>
+
+      <!-- Network -->
+      <section class="view" id="view-network">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Network view</h2>
+            <div class="btns">
+              <select id="netWhich"></select>
+              <select id="netHighlight"><option value="0">Highlight a pattern…</option></select>
+              <button class="btn ghost small" id="netReset">Reset view</button>
+            </div>
+          </div>
+          <p class="sub" id="netInfo">Drag to pan, scroll to zoom, hover a node for details.</p>
+          <div class="net-wrap"><canvas id="netCanvas"></canvas><div class="tooltip hidden" id="tooltip"></div></div>
+          <div class="legend" id="netLegend"></div>
+        </div>
+      </section>
+
+      <!-- Fingerprints -->
+      <section class="view" id="view-fingerprint">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Motif fingerprints</h2>
+            <div class="btns">
+              <label class="field inline compact"><span>Top</span>
+                <select id="fpTop"><option>8</option><option selected>12</option><option>16</option><option>20</option></select>
+              </label>
+              <button class="btn primary small" id="fpRun">Compute</button>
+            </div>
+          </div>
+          <p class="sub">The significance profile of every major group side by side. Groups with similar colour rows organise their communication the same way.
+            Uses 20 random networks per group with the null-model settings on the left. Click a row to analyse that group in detail.</p>
+          <div class="progress hidden" id="fpProgress"><div class="bar"></div><span class="ptext"></span></div>
+          <div class="table-wrap"><table id="fpTable" class="heat"></table></div>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="view" id="view-about">
+        <div class="panel prose">
+          <h2>How the Motif Explorer works</h2>
+          <ol class="steps">
+            <li><b>Clean the graph.</b> Edges are treated as directed; self-loops and duplicate edges are removed. A group (e.g. a department) is analysed as its <em>induced subgraph</em>: only edges with both ends inside the group are kept.</li>
+            <li><b>Triad census.</b> Every weakly connected set of three nodes is classified into one of 13 isomorphism classes. A class is identified by its <em>canonical code</em>: the edges are encoded as a 6-bit number for all 3! = 6 orderings of the nodes, and the smallest value is kept. A precomputed 64-entry lookup table makes this O(1) per triad.</li>
+            <li><b>Enumerate efficiently.</b> Every connected triad has a node adjacent to the other two. Triad walks neighbour pairs of each node, counting open triads once (they have a single centre) and closed triads only from their smallest node, so no deduplication set is needed.</li>
+            <li><b>Build a null model.</b> Random networks are generated by <em>degree-preserving double-edge swaps</em>: pick edges (a→b) and (c→d), rewire to (a→d) and (c→b), and reject the swap if it would create a self-loop or duplicate. Every node keeps its exact in- and out-degree.</li>
+            <li><b>Score each pattern.</b>
+              <div class="formula">Z<sub>i</sub> = (N<sub>real,i</sub> − μ<sub>rand,i</sub>) / σ<sub>rand,i</sub></div>
+              Patterns with Z above the threshold are <span class="up">motifs</span>, below the negative threshold <span class="down">anti-motifs</span>. Empirical p-values (share of random networks at least as extreme) are reported too.</li>
+            <li><b>Compare networks.</b> The significance profile
+              <div class="formula">SP<sub>i</sub> = Z<sub>i</sub> / √(Σ<sub>j</sub> Z<sub>j</sub><sup>2</sup>)</div>
+              removes the effect of network size, so a 20-person team and a 100-person department can be compared on the same scale.</li>
+          </ol>
+
+          <h3>Where this is used</h3>
+          <ul>
+            <li><b>Organisations:</b> how teams actually communicate: hierarchies, cliques, bottlenecks.</li>
+            <li><b>Biology:</b> feed-forward loops in gene-regulation networks were discovered this way.</li>
+            <li><b>Social platforms:</b> reciprocity versus one-way influence among accounts.</li>
+            <li><b>Security & fraud:</b> unusual triad patterns can flag coordinated rings.</li>
+          </ul>
+
+          <h3>Built-in dataset</h3>
+          <p><a href="https://snap.stanford.edu/data/email-Eu-core.html" target="_blank" rel="noopener">SNAP email-Eu-core</a>: anonymised email traffic between 1,005 members of a European research institution, with each person's department (42 departments). After cleaning: 24,929 directed edges.</p>
+
+          <h3>References</h3>
+          <ul class="refs">
+            <li>R. Milo et al., “Network Motifs: Simple Building Blocks of Complex Networks,” <em>Science</em> 298 (2002).</li>
+            <li>R. Milo et al., “Superfamilies of Evolved and Designed Networks,” <em>Science</em> 303 (2004).</li>
+            <li>J. Leskovec, J. Kleinberg, C. Faloutsos, “Graph Evolution: Densification and Shrinking Diameters,” <em>ACM TKDD</em> (2007).</li>
+            <li>H. Yin, A. Benson, J. Leskovec, D. Gleich, “Local Higher-order Graph Clustering,” <em>KDD</em> (2017).</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    Built by <b>Ahmad Basit</b> · <span id="footRepo"></span> · MIT License · Everything runs locally in your browser; uploaded files never leave your device.
+  </footer>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/vendor/d3.min.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

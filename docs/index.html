@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triad · Money-laundering ring detector</title>
+  <meta name="author" content="Ahmad Basit">
+  <meta name="description" content="Find money-laundering rings in transaction data by their shape: cycles, smurfing fans, scatter-gather and layering chains. Explainable risk scores and investigation-ready cases, in your browser.">
+  <meta property="og:title" content="Triad · Money-laundering ring detector">
+  <meta property="og:description" content="Find money-laundering rings in transaction data by their shape: cycles, smurfing fans, scatter-gather and layering chains. Explainable risk scores and investigation-ready cases, in your browser.">
+  <meta property="og:image" content="https://suabasit.github.io/Triad/assets/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%23f87171' stroke-width='3'><line x1='16' y1='6' x2='6' y2='25'/><line x1='16' y1='6' x2='26' y2='25'/><line x1='6' y1='25' x2='26' y2='25'/></g><g fill='%23F2A541'><circle cx='16' cy='6' r='4'/><circle cx='6' cy='25' r='4'/><circle cx='26' cy='25' r='4'/></g></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="fraud">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#f87171" stroke-width="2.5"><line x1="16" y1="6" x2="6" y2="25"/><line x1="16" y1="6" x2="26" y2="25"/><line x1="6" y1="25" x2="26" y2="25"/></g><g fill="#F2A541"><circle cx="16" cy="6" r="4"/><circle cx="6" cy="25" r="4"/><circle cx="26" cy="25" r="4"/></g></svg>
+      <div>
+        <div class="brand-name">Triad <span class="brand-mode">Ring Detector</span></div>
+        <div class="brand-tag">Find money-laundering rings by their shape</div>
+      </div>
+    </div>
+    <nav class="appswitch" aria-label="Apps">
+      <a href="index.html" class="on">Ring Detector</a>
+      <a href="explorer.html">Motif Explorer</a>
+      <a href="lab.html">Discrete Lab</a>
+    </nav>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="overview" role="tab">Overview</button>
+      <button class="tab" data-tab="cases" role="tab">Cases</button>
+      <button class="tab" data-tab="accounts" role="tab">Accounts</button>
+      <button class="tab" data-tab="method" role="tab">How it works</button>
+    </nav>
+    <a class="gh" id="repoLink" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>Source</span>
+    </a>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls">
+      <section>
+        <h3>1 · Transactions</h3>
+        <label class="field">
+          <span>Dataset</span>
+          <select id="dsSel">
+            <option value="demo">Demo bank · 35k transactions, 30 planted rings</option>
+            <option value="upload">Upload my own CSV…</option>
+          </select>
+        </label>
+        <div id="uploadBox" class="upload hidden">
+          <label class="drop" for="csvFile">
+            <strong>Transactions CSV</strong> <span class="muted">sender, receiver, amount, timestamp (any column names)</span>
+            <input type="file" id="csvFile" accept=".csv,.tsv,.txt">
+          </label>
+          <div class="hint"><a href="data/transactions-demo.csv" download>Download the demo CSV</a> to see the format.</div>
+        </div>
+        <div id="colMap" class="colmap hidden"></div>
+        <div id="dataInfo" class="info"></div>
+      </section>
+
+      <section>
+        <h3>2 · Detection rules</h3>
+        <label class="field range"><span>Max pattern duration <b id="vWindow">96 h</b></span>
+          <input type="range" id="pWindow" min="12" max="240" step="12" value="96"></label>
+        <label class="field range"><span>Max forwarding delay <b id="vHop">48 h</b></span>
+          <input type="range" id="pHop" min="6" max="120" step="6" value="48"></label>
+        <label class="field range"><span>Amount passed on per hop <b id="vRatio">≥ 85%</b></span>
+          <input type="range" id="pRatio" min="0.5" max="0.98" step="0.01" value="0.85"></label>
+        <label class="field range"><span>Min fan size <b id="vFan">5</b></span>
+          <input type="range" id="pFan" min="3" max="15" step="1" value="5"></label>
+        <label class="field inline"><span>Ignore transfers below</span><input type="number" id="pMin" value="2500" min="0" step="100"></label>
+        <label class="field inline"><span>Reporting threshold</span><input type="number" id="pStruct" value="10000" min="0" step="500"></label>
+      </section>
+
+      <section>
+        <h3>3 · Alerting</h3>
+        <label class="field range"><span>Risk threshold <b id="vThr">50</b></span>
+          <input type="range" id="pThr" min="20" max="95" step="5" value="50"></label>
+        <p class="hint">Lower = catch more, with more false alarms. Higher = fewer, more certain alerts.</p>
+      </section>
+
+      <button class="btn primary danger" id="runBtn">Detect rings</button>
+      <div class="hint" id="runInfo" style="margin-top:8px"></div>
+      <button class="btn ghost small" id="resetBtn" style="width:100%;margin-top:10px">Reset to defaults</button>
+    </aside>
+
+    <main>
+      <!-- Overview -->
+      <section class="view active" id="view-overview">
+        <div class="intro panel">
+          <h1>Money launderers hide the amounts, not the shapes.</h1>
+          <p>To clean dirty money, launderers move it through networks of accounts: round in <b>cycles</b>, split across
+            <b>mule accounts</b> and collected again, or hopped down long <b>chains</b>, each hop within hours and keeping most of the amount.
+            Triad searches the transaction graph for these <em>temporal motifs</em>, scores every account with plain-English reasons,
+            and groups the evidence into cases an investigator can act on.</p>
+        </div>
+        <div class="cards six" id="statCards"></div>
+        <div class="panel hidden" id="accuracyPanel">
+          <div class="panel-head"><h2>Accuracy against ground truth</h2><span class="sub">The demo data has labelled laundering rings and innocent look-alikes.</span></div>
+          <div class="metrics" id="metrics"></div>
+        </div>
+        <div class="grid2">
+          <div class="panel"><div class="panel-head"><h2>Patterns found</h2></div>
+            <p class="sub">Temporal motifs matched in the data (before scoring).</p>
+            <div class="chart-wrap short"><canvas id="typChart"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><h2>Account risk scores</h2></div>
+            <p class="sub">Accounts with any evidence, by risk score. The dashed line is the alert threshold.</p>
+            <div class="chart-wrap short"><canvas id="riskChart"></canvas></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h2>Daily volume</h2></div>
+          <p class="sub">All money moved per day, and the part that belongs to flagged cases.</p>
+          <div class="chart-wrap short"><canvas id="dayChart"></canvas></div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Highest-risk cases</h2>
+            <div class="btns">
+              <button class="btn ghost small" id="mdBtn">Full report (.md)</button>
+              <button class="btn ghost small" id="casesCsvBtn">Cases CSV</button>
+              <button class="btn ghost small" id="acctCsvBtn">Accounts CSV</button>
+            </div></div>
+          <div id="topCases" class="case-list compact"></div>
+        </div>
+      </section>
+
+      <!-- Cases -->
+      <section class="view" id="view-cases">
+        <div class="cases-layout">
+          <div class="panel case-side">
+            <div class="panel-head"><h2 id="caseCount">Cases</h2></div>
+            <div class="filters">
+              <input type="search" id="caseSearch" placeholder="Search account…">
+              <select id="caseType"><option value="">All typologies</option></select>
+            </div>
+            <div id="caseList" class="case-list"></div>
+          </div>
+          <div class="panel case-detail" id="caseDetail"><p class="muted">Select a case.</p></div>
+        </div>
+      </section>
+
+      <!-- Accounts -->
+      <section class="view" id="view-accounts">
+        <div class="panel">
+          <div class="panel-head"><h2 id="acctCount">Flagged accounts</h2>
+            <input type="search" id="acctSearch" placeholder="Search account…" style="width:220px"></div>
+          <div class="table-wrap"><table id="acctTable"></table></div>
+        </div>
+      </section>
+
+      <!-- Method -->
+      <section class="view" id="view-method">
+        <div class="panel prose">
+          <h2>How Triad works</h2>
+          <p>A static network motif is a small wiring pattern. For fraud we add <b>time</b> and <b>money</b>: a laundering hop is a transfer that
+            <em>follows</em> another transfer into the same account within a few hours and passes on most of its amount. Each typology is a template built from those hops:</p>
+          <div class="typ-grid" id="typGrid"></div>
+
+          <h3>Risk scores you can explain</h3>
+          <p>Every piece of evidence has a weight (e.g. cycle member 50, scatter-gather intermediary 50, structured fan leaf 35 + structuring 25,
+            mule-like pass-through 20). An account's score combines them with a <em>noisy-OR</em>:
+            <span class="formula">risk = 100 × (1 − Π (1 − wᵢ/100))</span>, so two weak signals add up but never exceed 100.
+            Every score comes with the sentences that produced it.</p>
+
+          <h3>False-positive controls</h3>
+          <ul>
+            <li><b>Recurring relationships are not fans.</b> If most recipients are also paid outside the window (payroll, rent), the fan is ignored.</li>
+            <li><b>Amounts must flow on.</b> A forwarding hop must pass on 85–100% of what came in, within the forwarding delay.</li>
+            <li><b>Small everyday payments are skipped</b> (default &lt; 2,500).</li>
+            <li><b>Cases are scored on their own evidence</b>, so an innocent group payment doesn't inherit risk from an unrelated ring.</li>
+          </ul>
+
+          <h3>Benchmark</h3>
+          <p>On 10 synthetic banks (35k transactions each, 30 planted rings, plus innocent look-alikes such as savings sweeps, group trip payments
+            and family house deposits, and launderers who sometimes skim too much or wait too long), the default settings average
+            <b>88% precision and 92% recall</b> at the account level and catch <b>89% of rings</b>. The demo bank is one of them.
+            Fans and scatter-gather rings are all caught; cycles (79%) and layering chains (70%) are harder, because one unusual hop breaks the pattern.</p>
+
+          <h3>Use your own data</h3>
+          <p>Upload any CSV with a sender, a receiver, an amount and a timestamp. Column names are detected automatically
+            (e.g. <code>from_account</code>, <code>sender</code>, <code>nameOrig</code>; IBM AML's <code>From Bank</code> + <code>Account</code> format works too)
+            and can be corrected by hand. An optional <code>is_laundering</code> column turns on the accuracy report.
+            Everything runs in your browser; the file never leaves your computer.</p>
+
+          <h3>Limitations</h3>
+          <p>Rules catch known typologies; novel schemes need other signals. Synthetic benchmarks are easier than real banks.
+            Treat alerts as leads for human review, not verdicts.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>Built by <b>Ahmad Basit</b> · <span id="footRepo"></span> · MIT License · Runs entirely in your browser</footer>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/vendor/d3.min.js"></script>
+  <script src="assets/fraud.js"></script>
+  <script src="assets/fraud-app.js"></script>
+</body>
+</html>

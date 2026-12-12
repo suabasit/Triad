@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triad · Discrete Lab</title>
+  <meta name="author" content="Ahmad Basit">
+  <meta name="description" content="Interactive discrete math: relations, closures, orders, graph isomorphism and Burnside's lemma, and how they power a money-laundering detector.">
+  <meta property="og:title" content="Triad · Discrete Lab">
+  <meta property="og:description" content="Interactive discrete math: relations, closures, orders, graph isomorphism and Burnside's lemma, and how they power a money-laundering detector.">
+  <meta property="og:image" content="https://suabasit.github.io/Triad/assets/preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%236C8CFF' stroke-width='3'><line x1='16' y1='6' x2='6' y2='25'/><line x1='16' y1='6' x2='26' y2='25'/><line x1='6' y1='25' x2='26' y2='25'/></g><g fill='%23F2A541'><circle cx='16' cy='6' r='4'/><circle cx='6' cy='25' r='4'/><circle cx='26' cy='25' r='4'/></g></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#6C8CFF" stroke-width="2.5"><line x1="16" y1="6" x2="6" y2="25"/><line x1="16" y1="6" x2="26" y2="25"/><line x1="6" y1="25" x2="26" y2="25"/></g><g fill="#F2A541"><circle cx="16" cy="6" r="4"/><circle cx="6" cy="25" r="4"/><circle cx="26" cy="25" r="4"/></g></svg>
+      <div>
+        <div class="brand-name">Triad <span class="brand-mode lab">Discrete Lab</span></div>
+        <div class="brand-tag">The math underneath, hands on</div>
+      </div>
+    </div>
+    <nav class="appswitch" aria-label="Apps">
+      <a href="index.html">Ring Detector</a>
+      <a href="explorer.html">Motif Explorer</a>
+      <a href="lab.html" class="on">Discrete Lab</a>
+    </nav>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="relation" role="tab">Relations</button>
+      <button class="tab" data-tab="triad" role="tab">Why 13 triads?</button>
+      <button class="tab" data-tab="map" role="tab">Course map</button>
+    </nav>
+    <a class="gh" id="repoLink" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>Source</span>
+    </a>
+  </header>
+
+  <div class="layout single">
+    <main>
+      <!-- Relations -->
+      <section class="view active" id="view-relation">
+        <div class="intro panel">
+          <h1>A network is just a relation.</h1>
+          <p>A directed graph on a set <em>is</em> a binary relation: an edge a → b means (a, b) ∈ R. Click the matrix to add or remove pairs.
+            Every property is checked live. A failed one shows its counterexample: click it to see it in the matrix and the graph.</p>
+        </div>
+        <div class="panel lab-bar">
+          <label class="field"><span>Example</span><select id="preset"></select></label>
+          <label class="field range"><span>Set <b id="setSizeVal"></b></span><input type="range" id="setSize" min="2" max="6" step="1"></label>
+          <button class="btn ghost small" id="randomBtn">Random relation</button>
+          <button class="btn ghost small" id="triadLink">Classify as a triad</button>
+        </div>
+        <div class="grid2">
+          <div class="panel"><h2>Matrix</h2><p class="sub">Row x, column y: 1 means x R y.</p>
+            <div class="matrix-wrap"><table id="matrix"></table></div></div>
+          <div class="panel"><h2>Directed graph</h2><p class="sub">Dashed arrows are pairs missing from R in the counterexample you clicked.</p>
+            <div id="relGraph" class="graph-wrap"></div></div>
+        </div>
+        <p class="pairset mono" id="pairSet"></p>
+        <div class="panel"><h2>Properties</h2><div class="props" id="props"></div><p class="kind" id="kind"></p></div>
+        <div class="panel"><h2>Closures</h2><p class="sub">The smallest relation that contains R and has the property.</p><div class="closures" id="closures"></div></div>
+      </section>
+
+      <!-- Triads -->
+      <section class="view" id="view-triad">
+        <div class="intro panel">
+          <h1>64 labelled graphs, 16 shapes, 13 triads.</h1>
+          <p>Three nodes have six possible arrows, so there are 2⁶ = 64 digraphs. Most are the same shape with the names swapped.
+            Triad gives each shape one number, its <b>canonical code</b>: read the arrows as six bits for all 3! orderings of the nodes and keep the smallest.
+            Two graphs are isomorphic exactly when their canonical codes match.</p>
+        </div>
+        <div class="grid2">
+          <div class="panel"><h2>Build a triad</h2><p class="sub">Toggle the six possible arrows.</p>
+            <div class="etoggles" id="edgeToggles"></div>
+            <div class="triad-row"><div id="triadGraph" class="graph-wrap"></div><div id="triadName" class="triad-name"></div></div></div>
+          <div class="panel"><h2>Canonical code</h2><p class="sub">Each column is one bit, with its value below. Highlighted rows reach the minimum.</p>
+            <div class="table-wrap"><table id="permTable"></table></div></div>
+        </div>
+        <div class="panel"><h2>The 13 connected classes</h2><p class="sub">Click one to load it above.</p><div class="class-grid" id="classGrid"></div></div>
+        <div class="panel prose">
+          <h2>Counting the shapes with Burnside's lemma</h2>
+          <p>The number of shapes is the average number of digraphs left unchanged by a relabelling. If a relabelling moves the six arrows
+            in c cycles, it leaves 2<sup>c</sup> digraphs unchanged, because the arrows in one cycle must be all present or all absent.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th class="l">Relabelling</th><th>How many</th><th>Arrow cycles</th><th>Unchanged digraphs</th><th>Total</th></tr></thead>
+            <tbody><tr><td class="l">Identity</td><td>1</td><td>6</td><td>2⁶ = 64</td><td>64</td></tr>
+              <tr><td class="l">Swap two nodes</td><td>3</td><td>3</td><td>2³ = 8</td><td>24</td></tr>
+              <tr><td class="l">Rotate all three</td><td>2</td><td>2</td><td>2² = 4</td><td>8</td></tr></tbody></table></div>
+          <p class="formula">(64 + 24 + 8) / 3! = 16 shapes</p>
+          <p>Three of the 16 are disconnected: no arrows, one arrow, and one mutual pair. That leaves <b>13</b>, the classes the Motif Explorer counts.</p>
+        </div>
+      </section>
+
+      <!-- Course map -->
+      <section class="view" id="view-map">
+        <div class="panel prose wide">
+          <h2>Where each course topic ends up in the code</h2>
+          <p>Triad grew out of a Discrete Structures course. These are the ideas it runs on.</p>
+          <div class="table-wrap"><table class="map">
+            <thead><tr><th class="l">Topic</th><th class="l">What it does here</th><th class="l">Code</th></tr></thead>
+            <tbody>
+              <tr><td class="l">Relations and digraphs</td><td class="l">Transactions and emails become a set of ordered pairs.</td><td class="l"><a data-src="triad/io.py">io.py</a></td></tr>
+              <tr><td class="l">Closures, orders, equivalence</td><td class="l">The Relations tab: properties with counterexamples, Warshall's algorithm, Hasse edges.</td><td class="l"><a data-src="triad/relations.py">relations.py</a></td></tr>
+              <tr><td class="l">Graph isomorphism</td><td class="l">Canonical codes sort every connected 3-node subgraph into one of 13 classes with a single table lookup.</td><td class="l"><a data-src="triad/triads.py">triads.py</a></td></tr>
+              <tr><td class="l">Counting and combinations</td><td class="l">The census walks neighbour pairs, C(d, 2) per node, and counts each triad exactly once.</td><td class="l"><a data-src="triad/triads.py">triads.py</a></td></tr>
+              <tr><td class="l">Permutations and Burnside</td><td class="l">Explains why three nodes give 16 shapes, 13 of them connected.</td><td class="l"><a data-src="triad/relations.py">relations.py</a></td></tr>
+              <tr><td class="l">Degree sequences, invariants</td><td class="l">Edge swaps randomise a graph while every in-degree and out-degree stays the same.</td><td class="l"><a data-src="triad/null_model.py">null_model.py</a></td></tr>
+              <tr><td class="l">Discrete probability</td><td class="l">Z-scores and empirical p-values against random graphs. Risk scores combine evidence as 1 − Π(1 − w).</td><td class="l"><a data-src="triad/analysis.py">analysis.py</a></td></tr>
+              <tr><td class="l">Paths and cycles</td><td class="l">Depth-first search finds time-ordered money cycles and layering chains.</td><td class="l"><a data-src="triad/fraud.py">fraud.py</a></td></tr>
+              <tr><td class="l">Connected components</td><td class="l">Union-find merges overlapping patterns into one case.</td><td class="l"><a data-src="triad/fraud.py">fraud.py</a></td></tr>
+            </tbody></table></div>
+          <p>See them at work in the <a href="index.html">Ring Detector</a> and the <a href="explorer.html">Motif Explorer</a>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer>Built by <b>Ahmad Basit</b> · <span id="footRepo"></span> · MIT License · Runs entirely in your browser</footer>
+
+  <script src="assets/engine.js"></script>
+  <script src="assets/lab.js"></script>
+  <script src="assets/lab-app.js"></script>
+</body>
+</html>
